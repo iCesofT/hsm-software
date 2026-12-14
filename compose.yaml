@@ -1,0 +1,49 @@
+name: icesoft-hsm
+
+services:
+  postgres:
+    image: postgres:18-alpine
+    environment:
+      POSTGRES_DB: hsm
+      POSTGRES_USER: hsm
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+    volumes:
+      - postgres-data:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U hsm -d hsm"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    restart: unless-stopped
+
+  hsm-service:
+    build: .
+    image: icesoft/hsm-service:0.1.0
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: jdbc:postgresql://postgres:5432/hsm
+      DATABASE_USERNAME: hsm
+      DATABASE_PASSWORD: ${POSTGRES_PASSWORD}
+      HSM_JWT_SECRET: ${HSM_JWT_SECRET:?Set HSM_JWT_SECRET in .env}
+      HSM_ADMIN_USERNAME: ${HSM_ADMIN_USERNAME:-admin}
+      HSM_ADMIN_PASSWORD: ${HSM_ADMIN_PASSWORD:?Set HSM_ADMIN_PASSWORD in .env}
+      HSM_ADMIN_ROLES: ${HSM_ADMIN_ROLES:-ADMINISTRATOR}
+      HSM_AUTO_UNSEAL_COMPONENTS: ${HSM_AUTO_UNSEAL_COMPONENTS:-}
+    ports:
+      - "${HSM_API_PORT:-8080}:8080"
+    restart: unless-stopped
+
+  hsm-web:
+    build: ./hsm-web
+    image: icesoft/hsm-web:0.1.0
+    depends_on:
+      hsm-service:
+        condition: service_healthy
+    ports:
+      - "${HSM_WEB_PORT:-4200}:8080"
+    restart: unless-stopped
+
+volumes:
+  postgres-data:

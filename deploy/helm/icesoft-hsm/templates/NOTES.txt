@@ -1,0 +1,9 @@
+iCesofT HSM installed in namespace {{ .Release.Namespace }}.
+
+1. First start: the control node is UNINITIALIZED. Run the master key ceremony from the console
+   ({{ include "hsm.fullname" . }}-web) or the API of {{ include "hsm.fullname" . }}-control.
+2. Crypto nodes obtain the master key from an operational node automatically and only then become ready.
+3. After a full cluster restart or a seal, custodians unseal the control node once; every other node follows.
+
+Cryptographic clients call http://{{ include "hsm.fullname" . }}-crypto.{{ .Release.Namespace }}.svc:8080/api/v1/crypto
+{{- if .Values.networkPolicy.enabled }} and must match networkPolicy.cryptoClients{{ end }}.

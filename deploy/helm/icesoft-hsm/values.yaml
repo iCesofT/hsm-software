@@ -1,0 +1,70 @@
+image:
+  repository: icesoft/hsm-service
+  tag: "0.1.0"
+  pullPolicy: IfNotPresent
+
+webImage:
+  repository: icesoft/hsm-web
+  tag: "0.1.0"
+  pullPolicy: IfNotPresent
+
+imagePullSecrets: []
+
+existingSecret: ""
+
+database:
+  url: ""
+  username: hsm
+
+admin:
+  username: admin
+  roles: ADMINISTRATOR
+
+cluster:
+  syncInterval: PT1S
+  replicationInterval: PT5S
+  tokenAudience: icesoft-hsm
+  tokenExpirationSeconds: 600
+
+control:
+  resources:
+    requests: { cpu: "500m", memory: 768Mi }
+    limits: { cpu: "500m", memory: 768Mi }
+  nodeSelector: {}
+  tolerations: []
+
+crypto:
+  replicas: 2
+  resources:
+    requests: { cpu: "1", memory: 768Mi }
+    limits: { cpu: "1", memory: 768Mi }
+  autoscaling:
+    enabled: true
+    minReplicas: 2
+    maxReplicas: 10
+    targetCPUUtilizationPercentage: 65
+  podDisruptionBudget:
+    minAvailable: 1
+  nodeSelector: {}
+  tolerations: []
+
+web:
+  enabled: true
+  replicas: 2
+  resources:
+    requests: { cpu: "100m", memory: 64Mi }
+    limits: { cpu: "200m", memory: 128Mi }
+
+ingress:
+  enabled: false
+  className: ""
+  host: hsm.example.com
+  tlsSecretName: ""
+  annotations: {}
+
+networkPolicy:
+  enabled: true
+  cryptoClients:
+    - podSelector:
+        matchLabels:
+          icesoft-hsm/client: "true"

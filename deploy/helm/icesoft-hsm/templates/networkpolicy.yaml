@@ -1,0 +1,29 @@
+{{- if .Values.networkPolicy.enabled }}
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: {{ include "hsm.fullname" . }}-nodes
+  labels:
+    {{- include "hsm.labels" . | nindent 4 }}
+spec:
+  podSelector:
+    matchLabels:
+      {{- include "hsm.nodeSelector" . | nindent 6 }}
+  policyTypes: ["Ingress"]
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              {{- include "hsm.nodeSelector" . | nindent 14 }}
+        - podSelector:
+            matchLabels:
+              {{- include "hsm.selector" (dict "root" . "component" "web") | nindent 14 }}
+      ports:
+        - port: http
+    {{- with .Values.networkPolicy.cryptoClients }}
+    - from:
+        {{- toYaml . | nindent 8 }}
+      ports:
+        - port: http
+    {{- end }}
+{{- end }}

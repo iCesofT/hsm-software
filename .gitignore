@@ -1,0 +1,14 @@
+target/
+*.log
+.env
+.env.*
+!.env.example
+.idea/
+*.iml
+.vscode/
+.DS_Store
+.codegraph/
+hsm-web/node_modules/
+hsm-web/dist/
+hsm-web/.angular/
+hsm-web/coverage/

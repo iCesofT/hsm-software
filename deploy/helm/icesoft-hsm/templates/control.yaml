@@ -1,0 +1,18 @@
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: {{ include "hsm.fullname" . }}-control
+  labels:
+    {{- include "hsm.labels" . | nindent 4 }}
+    app.kubernetes.io/component: control
+spec:
+  replicas: 1
+  serviceName: {{ include "hsm.fullname" . }}-peers
+  podManagementPolicy: OrderedReady
+  updateStrategy:
+    type: RollingUpdate
+  selector:
+    matchLabels:
+      {{- include "hsm.selector" (dict "root" . "component" "control") | nindent 6 }}
+  template:
+    {{- include "hsm.node" (dict "root" . "values" .Values.control "component" "control") | nindent 4 }}

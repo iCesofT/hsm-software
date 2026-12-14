@@ -1,0 +1,56 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "hsm.fullname" . }}-crypto
+  labels:
+    {{- include "hsm.labels" . | nindent 4 }}
+    app.kubernetes.io/component: crypto
+spec:
+  {{- if not .Values.crypto.autoscaling.enabled }}
+  replicas: {{ .Values.crypto.replicas }}
+  {{- end }}
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxUnavailable: 0
+      maxSurge: 1
+  selector:
+    matchLabels:
+      {{- include "hsm.selector" (dict "root" . "component" "crypto") | nindent 6 }}
+  template:
+    {{- include "hsm.node" (dict "root" . "values" .Values.crypto "component" "crypto") | nindent 4 }}
+{{- if .Values.crypto.autoscaling.enabled }}
+---
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: {{ include "hsm.fullname" . }}-crypto
+  labels:
+    {{- include "hsm.labels" . | nindent 4 }}
+spec:
+  scaleTargetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: {{ include "hsm.fullname" . }}-crypto
+  minReplicas: {{ .Values.crypto.autoscaling.minReplicas }}
+  maxReplicas: {{ .Values.crypto.autoscaling.maxReplicas }}
+  metrics:
+    - type: Resource
+      resource:
+        name: cpu
+        target:
+          type: Utilization
+          averageUtilization: {{ .Values.crypto.autoscaling.targetCPUUtilizationPercentage }}
+{{- end }}
+---
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: {{ include "hsm.fullname" . }}-crypto
+  labels:
+    {{- include "hsm.labels" . | nindent 4 }}
+spec:
+  minAvailable: {{ .Values.crypto.podDisruptionBudget.minAvailable }}
+  selector:
+    matchLabels:
+      {{- include "hsm.selector" (dict "root" . "component" "crypto") | nindent 6 }}

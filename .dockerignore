@@ -1,0 +1,6 @@
+**/target
+hsm-web
+.env
+.git
+.idea
+*.iml

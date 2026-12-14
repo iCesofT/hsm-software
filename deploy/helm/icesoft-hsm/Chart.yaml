@@ -1,0 +1,9 @@
+apiVersion: v2
+name: icesoft-hsm
+description: iCesofT HSM with a single control node and a scalable cryptographic data plane
+type: application
+version: 0.1.0
+appVersion: "0.1.0"
+kubeVersion: ">=1.29.0-0"
+annotations:
+  artifacthub.io/license: AGPL-3.0-or-later

@@ -1,0 +1,64 @@
+spring:
+  application:
+    name: icesoft-hsm
+  threads:
+    virtual:
+      enabled: true
+  datasource:
+    url: ${DATABASE_URL:jdbc:postgresql://localhost:5432/hsm}
+    username: ${DATABASE_USERNAME:hsm}
+    password: ${DATABASE_PASSWORD:}
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+  liquibase:
+    change-log: classpath:db/changelog/db.changelog-master.yaml
+  mvc:
+    problemdetails:
+      enabled: true
+
+server:
+  port: ${SERVER_PORT:8080}
+  shutdown: graceful
+  error:
+    include-message: never
+    include-stacktrace: never
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics
+  endpoint:
+    health:
+      probes:
+        enabled: true
+      show-details: when-authorized
+      group:
+        operational:
+          include: securityModule
+
+springdoc:
+  api-docs:
+    path: /v3/api-docs
+  swagger-ui:
+    path: /swagger-ui.html
+
+hsm:
+  security:
+    jwt-secret: ${HSM_JWT_SECRET:}
+    issuer: icesoft-hsm
+    token-ttl: ${HSM_TOKEN_TTL:PT30M}
+  bootstrap:
+    admin-username: ${HSM_ADMIN_USERNAME:admin}
+    admin-password: ${HSM_ADMIN_PASSWORD:}
+    admin-roles: ${HSM_ADMIN_ROLES:ADMINISTRATOR}
+  master-key:
+    auto-unseal-components: ${HSM_AUTO_UNSEAL_COMPONENTS:}
+  cluster:
+    sync-interval: ${HSM_CLUSTER_SYNC_INTERVAL:PT1S}
+    replication:
+      enabled: ${HSM_REPLICATION_ENABLED:false}
+      peers: ${HSM_REPLICATION_PEERS:}
+      allowed-service-accounts: ${HSM_REPLICATION_ALLOWED_SERVICE_ACCOUNTS:}
