@@ -1,0 +1,11 @@
+databaseChangeLog:
+  - property: { name: binary.type, value: BYTEA, dbms: postgresql }
+  - property: { name: binary.type, value: BLOB, dbms: "oracle,h2,db2" }
+  - property: { name: binary.type, value: "VARBINARY(MAX)", dbms: mssql }
+  - property: { name: binary.type, value: LONGBLOB, dbms: "mysql,mariadb" }
+  - include:
+      file: changes/001-initial-schema.yaml
+      relativeToChangelogFile: true
+  - include:
+      file: changes/002-cluster-epoch.yaml
+      relativeToChangelogFile: true

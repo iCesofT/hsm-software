@@ -1,0 +1,17 @@
+databaseChangeLog:
+  - changeSet:
+      id: 002-cluster-epoch
+      author: icesoft-hsm
+      changes:
+        - createTable:
+            tableName: cluster_epoch
+            columns:
+              - column: { name: id, type: smallint, constraints: { primaryKey: true, nullable: false } }
+              - column: { name: keys_epoch, type: bigint, constraints: { nullable: false } }
+              - column: { name: seal_epoch, type: bigint, constraints: { nullable: false } }
+        - insert:
+            tableName: cluster_epoch
+            columns:
+              - column: { name: id, valueNumeric: 1 }
+              - column: { name: keys_epoch, valueNumeric: 0 }
+              - column: { name: seal_epoch, valueNumeric: 0 }

@@ -1,0 +1,215 @@
+<h1>Claves</h1>
+<p class="subtitle">Todo el material se guarda cifrado con la LMK (AES-256-GCM, ligado a id, algoritmo y uso). Las claves privadas postcuánticas nunca salen del módulo.</p>
+
+@if (canManage() || canImportComponents()) {
+  <mat-accordion class="panels" multi>
+    @if (canManage()) {
+      <mat-expansion-panel>
+        <mat-expansion-panel-header><mat-panel-title>Generar clave</mat-panel-title></mat-expansion-panel-header>
+        <form class="row" [formGroup]="generateForm" (ngSubmit)="generate()">
+          <mat-form-field appearance="outline">
+            <mat-label>Alias</mat-label>
+            <input matInput formControlName="alias">
+          </mat-form-field>
+          <mat-form-field appearance="outline">
+            <mat-label>Uso</mat-label>
+            <mat-select formControlName="usage">
+              @for (usage of usages; track usage) { <mat-option [value]="usage">{{ usage }}</mat-option> }
+            </mat-select>
+          </mat-form-field>
+          <mat-form-field appearance="outline">
+            <mat-label>Algoritmo</mat-label>
+            <mat-select formControlName="algorithm">
+              @for (algorithm of algorithmsByUsage[generateUsage()]; track algorithm) {
+                <mat-option [value]="algorithm">{{ algorithm }}</mat-option>
+              }
+            </mat-select>
+          </mat-form-field>
+          <button mat-flat-button type="submit" [disabled]="generateForm.invalid">Generar</button>
+        </form>
+      </mat-expansion-panel>
+    }
+
+    <mat-expansion-panel>
+      <mat-expansion-panel-header><mat-panel-title>Importar clave simétrica</mat-panel-title></mat-expansion-panel-header>
+      <form [formGroup]="importForm">
+        <div class="row" formGroupName="key">
+          <mat-form-field appearance="outline">
+            <mat-label>Alias</mat-label>
+            <input matInput formControlName="alias">
+          </mat-form-field>
+          <mat-form-field appearance="outline">
+            <mat-label>Uso</mat-label>
+            <mat-select formControlName="usage">
+              @for (usage of symmetricUsages; track usage) { <mat-option [value]="usage">{{ usage }}</mat-option> }
+            </mat-select>
+          </mat-form-field>
+          <mat-form-field appearance="outline">
+            <mat-label>Algoritmo</mat-label>
+            <mat-select formControlName="algorithm">
+              @for (algorithm of algorithmsByUsage[importUsage()]; track algorithm) {
+                <mat-option [value]="algorithm">{{ algorithm }}</mat-option>
+              }
+            </mat-select>
+          </mat-form-field>
+          <mat-form-field appearance="outline">
+            <mat-label>KCV esperado (opcional)</mat-label>
+            <input matInput formControlName="expectedCheckValue" class="mono">
+          </mat-form-field>
+        </div>
+        <mat-tab-group>
+          @if (canImportComponents()) {
+            <mat-tab label="Por componentes">
+              <mat-form-field appearance="outline" class="full">
+                <mat-label>Componentes en claro (hex), uno por línea</mat-label>
+                <textarea matInput formControlName="components" class="mono"></textarea>
+              </mat-form-field>
+              <button mat-flat-button type="button" (click)="importFromComponents()">Importar</button>
+            </mat-tab>
+          }
+          @if (canManage()) {
+            <mat-tab label="Envuelta con KEK">
+              <div class="row">
+                <mat-form-field appearance="outline">
+                  <mat-label>KEK</mat-label>
+                  <mat-select formControlName="keyEncryptionKeyId">
+                    @for (kek of keks(); track kek.id) { <mat-option [value]="kek.id">{{ kek.alias }} · {{ kek.algorithm }}</mat-option> }
+                  </mat-select>
+                </mat-form-field>
+                <mat-form-field appearance="outline">
+                  <mat-label>Clave envuelta (hex)</mat-label>
+                  <input matInput formControlName="wrappedKey" class="mono">
+                </mat-form-field>
+              </div>
+              <button mat-flat-button type="button" (click)="importWrapped()">Importar</button>
+            </mat-tab>
+            <mat-tab label="Postcuántica (ML-KEM)">
+              <div class="row">
+                <mat-form-field appearance="outline">
+                  <mat-label>Clave ML-KEM receptora</mat-label>
+                  <mat-select formControlName="kemKeyId">
+                    @for (kem of kemKeys(); track kem.id) { <mat-option [value]="kem.id">{{ kem.alias }} · {{ kem.algorithm }}</mat-option> }
+                  </mat-select>
+                </mat-form-field>
+              </div>
+              <mat-form-field appearance="outline" class="full">
+                <mat-label>Encapsulación (hex)</mat-label>
+                <textarea matInput formControlName="encapsulation" class="mono"></textarea>
+              </mat-form-field>
+              <mat-form-field appearance="outline" class="full">
+                <mat-label>Clave envuelta AES-KWP (hex)</mat-label>
+                <input matInput formControlName="wrappedKey" class="mono">
+              </mat-form-field>
+              <button mat-flat-button type="button" (click)="importKem()">Importar</button>
+            </mat-tab>
+          }
+        </mat-tab-group>
+      </form>
+    </mat-expansion-panel>
+  </mat-accordion>
+}
+
+<table mat-table [dataSource]="keys()">
+  <ng-container matColumnDef="alias">
+    <th mat-header-cell *matHeaderCellDef>Alias</th>
+    <td mat-cell *matCellDef="let key">
+      {{ key.alias }}
+      @if (key.postQuantum) { <mat-icon class="pq" matTooltip="Postcuántica">atr</mat-icon> }
+    </td>
+  </ng-container>
+  <ng-container matColumnDef="algorithm">
+    <th mat-header-cell *matHeaderCellDef>Algoritmo</th>
+    <td mat-cell *matCellDef="let key">{{ key.algorithm }}</td>
+  </ng-container>
+  <ng-container matColumnDef="usage">
+    <th mat-header-cell *matHeaderCellDef>Uso</th>
+    <td mat-cell *matCellDef="let key">{{ key.usage }}</td>
+  </ng-container>
+  <ng-container matColumnDef="status">
+    <th mat-header-cell *matHeaderCellDef>Estado</th>
+    <td mat-cell *matCellDef="let key" [class]="'status-' + key.status">{{ key.status }}</td>
+  </ng-container>
+  <ng-container matColumnDef="checkValue">
+    <th mat-header-cell *matHeaderCellDef>KCV / huella</th>
+    <td mat-cell *matCellDef="let key" class="mono">{{ key.checkValue }}</td>
+  </ng-container>
+  <ng-container matColumnDef="createdAt">
+    <th mat-header-cell *matHeaderCellDef>Creada</th>
+    <td mat-cell *matCellDef="let key">{{ key.createdAt | date: 'short' }}</td>
+  </ng-container>
+  <ng-container matColumnDef="actions">
+    <th mat-header-cell *matHeaderCellDef></th>
+    <td mat-cell *matCellDef="let key">
+      <button mat-icon-button [matMenuTriggerFor]="menu" aria-label="Acciones"><mat-icon>more_vert</mat-icon></button>
+      <mat-menu #menu="matMenu">
+        <button mat-menu-item (click)="copy(key.id)"><mat-icon>content_copy</mat-icon>Copiar id</button>
+        @if (key.publicKey) {
+          <button mat-menu-item (click)="copy(key.publicKey)"><mat-icon>public</mat-icon>Copiar clave pública</button>
+        }
+        @if (canManage()) {
+          @if (!key.postQuantum && key.status === 'ACTIVE') {
+            <button mat-menu-item (click)="select(key)"><mat-icon>output</mat-icon>Exportar</button>
+          }
+          @if (key.status === 'ACTIVE') {
+            <button mat-menu-item (click)="suspend(key)"><mat-icon>pause_circle</mat-icon>Suspender</button>
+          }
+          @if (key.status === 'SUSPENDED') {
+            <button mat-menu-item (click)="reactivate(key)"><mat-icon>play_circle</mat-icon>Reactivar</button>
+          }
+          @if (key.status !== 'DESTROYED') {
+            <button mat-menu-item (click)="destroy(key)"><mat-icon>delete_forever</mat-icon>Destruir</button>
+          }
+        }
+      </mat-menu>
+    </td>
+  </ng-container>
+  <tr mat-header-row *matHeaderRowDef="columns"></tr>
+  <tr mat-row *matRowDef="let row; columns: columns"></tr>
+</table>
+
+@if (selected(); as key) {
+  <mat-card appearance="outlined" class="export">
+    <mat-card-header>
+      <mat-card-title>Exportar {{ key.alias }}</mat-card-title>
+      <mat-card-subtitle>{{ key.algorithm }} · KCV {{ key.checkValue }}</mat-card-subtitle>
+    </mat-card-header>
+    <mat-card-content>
+      <form [formGroup]="exportForm">
+        <mat-tab-group>
+          <mat-tab label="Bajo KEK">
+            <div class="row">
+              <mat-form-field appearance="outline">
+                <mat-label>KEK</mat-label>
+                <mat-select formControlName="keyEncryptionKeyId">
+                  @for (kek of keks(); track kek.id) { <mat-option [value]="kek.id">{{ kek.alias }} · {{ kek.algorithm }}</mat-option> }
+                </mat-select>
+              </mat-form-field>
+              <button mat-flat-button type="button" (click)="exportWrapped()">Exportar</button>
+            </div>
+          </mat-tab>
+          <mat-tab label="Postcuántica (ML-KEM)">
+            <mat-form-field appearance="outline" class="full">
+              <mat-label>Clave pública ML-KEM del destinatario (X.509, hex)</mat-label>
+              <textarea matInput formControlName="recipientPublicKey" class="mono"></textarea>
+            </mat-form-field>
+            <button mat-flat-button type="button" (click)="exportKem()">Exportar</button>
+          </mat-tab>
+        </mat-tab-group>
+      </form>
+      @if (exported(); as result) {
+        <div class="output">
+          <p>Clave envuelta <button mat-icon-button (click)="copy(result.wrappedKey)" aria-label="Copiar"><mat-icon>content_copy</mat-icon></button></p>
+          <p class="mono">{{ result.wrappedKey }}</p>
+          @if (result.encapsulation) {
+            <p>Encapsulación <button mat-icon-button (click)="copy(result.encapsulation)" aria-label="Copiar"><mat-icon>content_copy</mat-icon></button></p>
+            <p class="mono">{{ result.encapsulation }}</p>
+          }
+          <p>KCV: <span class="mono">{{ result.checkValue }}</span></p>
+        </div>
+      }
+    </mat-card-content>
+    <mat-card-actions align="end">
+      <button mat-button (click)="selected.set(null)">Cerrar</button>
+    </mat-card-actions>
+  </mat-card>
+}

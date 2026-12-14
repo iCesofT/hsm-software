@@ -1,0 +1,34 @@
+@use '@angular/material' as mat;
+@import 'material-symbols/outlined.css';
+
+html {
+  color-scheme: light dark;
+  @include mat.theme((
+    color: mat.$azure-palette,
+    typography: (plain-family: 'system-ui, -apple-system, Segoe UI, Roboto, sans-serif',
+                 brand-family: 'system-ui, -apple-system, Segoe UI, Roboto, sans-serif'),
+    density: 0,
+  ));
+}
+
+html, body { height: 100%; }
+
+body {
+  margin: 0;
+  background: var(--mat-sys-surface);
+  color: var(--mat-sys-on-surface);
+  font: var(--mat-sys-body-medium);
+}
+
+h1 { font: var(--mat-sys-headline-small); margin: 0 0 4px; }
+.subtitle { color: var(--mat-sys-on-surface-variant); margin: 0 0 24px; }
+.mono { font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace; font-size: 13px; word-break: break-all; }
+.grid { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); }
+.row { display: flex; gap: 12px; flex-wrap: wrap; align-items: flex-start; }
+.row > mat-form-field { flex: 1 1 220px; }
+.full { width: 100%; }
+.output { background: var(--mat-sys-surface-container); border-radius: 8px; padding: 12px; margin-top: 8px; }
+.snack-error { --mat-snack-bar-container-color: var(--mat-sys-error-container); --mat-snack-bar-supporting-text-color: var(--mat-sys-on-error-container); }
+.status-ACTIVE, .status-OPERATIONAL, .ok { color: #1b873f; }
+.status-SUSPENDED, .status-SEALED { color: #b26a00; }
+.status-DESTROYED, .status-UNINITIALIZED, .bad { color: var(--mat-sys-error); }

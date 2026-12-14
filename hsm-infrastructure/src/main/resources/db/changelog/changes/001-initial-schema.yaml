@@ -1,0 +1,84 @@
+databaseChangeLog:
+  - changeSet:
+      id: 001-managed-key
+      author: icesoft-hsm
+      changes:
+        - createTable:
+            tableName: managed_key
+            columns:
+              - column: { name: id, type: uuid, constraints: { primaryKey: true, nullable: false } }
+              - column: { name: alias, type: varchar(64), constraints: { nullable: false, unique: true, uniqueConstraintName: uk_managed_key_alias } }
+              - column: { name: algorithm, type: varchar(32), constraints: { nullable: false } }
+              - column: { name: key_usage, type: varchar(32), constraints: { nullable: false } }
+              - column: { name: origin, type: varchar(32), constraints: { nullable: false } }
+              - column: { name: status, type: varchar(16), constraints: { nullable: false } }
+              - column: { name: check_value, type: varchar(64), constraints: { nullable: false } }
+              - column: { name: public_key, type: "${binary.type}" }
+              - column: { name: protected_material, type: "${binary.type}" }
+              - column: { name: created_at, type: timestamp with time zone, constraints: { nullable: false } }
+              - column: { name: updated_at, type: timestamp with time zone, constraints: { nullable: false } }
+              - column: { name: version, type: bigint, constraints: { nullable: false } }
+
+  - changeSet:
+      id: 001-master-key-descriptor
+      author: icesoft-hsm
+      changes:
+        - createTable:
+            tableName: master_key_descriptor
+            columns:
+              - column: { name: id, type: smallint, constraints: { primaryKey: true, nullable: false } }
+              - column: { name: check_value, type: varchar(64), constraints: { nullable: false } }
+              - column: { name: components_required, type: int, constraints: { nullable: false } }
+              - column: { name: established_at, type: timestamp with time zone, constraints: { nullable: false } }
+
+  - changeSet:
+      id: 001-app-user
+      author: icesoft-hsm
+      changes:
+        - createTable:
+            tableName: app_user
+            columns:
+              - column: { name: id, type: uuid, constraints: { primaryKey: true, nullable: false } }
+              - column: { name: username, type: varchar(50), constraints: { nullable: false, unique: true, uniqueConstraintName: uk_app_user_username } }
+              - column: { name: password_hash, type: varchar(255), constraints: { nullable: false } }
+              - column: { name: enabled, type: boolean, constraints: { nullable: false } }
+              - column: { name: created_at, type: timestamp with time zone, constraints: { nullable: false } }
+              - column: { name: version, type: bigint, constraints: { nullable: false } }
+        - createTable:
+            tableName: app_user_role
+            columns:
+              - column: { name: user_id, type: uuid, constraints: { nullable: false, foreignKeyName: fk_app_user_role_user, references: app_user(id), deleteCascade: true } }
+              - column: { name: role, type: varchar(32), constraints: { nullable: false } }
+        - addPrimaryKey:
+            tableName: app_user_role
+            columnNames: user_id, role
+            constraintName: pk_app_user_role
+
+  - changeSet:
+      id: 001-audit
+      author: icesoft-hsm
+      changes:
+        - createTable:
+            tableName: audit_event
+            columns:
+              - column: { name: sequence, type: bigint, constraints: { primaryKey: true, nullable: false } }
+              - column: { name: occurred_at, type: timestamp with time zone, constraints: { nullable: false } }
+              - column: { name: actor, type: varchar(100), constraints: { nullable: false } }
+              - column: { name: action, type: varchar(64), constraints: { nullable: false } }
+              - column: { name: target, type: varchar(255), constraints: { nullable: false } }
+              - column: { name: outcome, type: varchar(16), constraints: { nullable: false } }
+              - column: { name: details, type: varchar(1000), constraints: { nullable: false } }
+              - column: { name: previous_hash, type: varchar(64), constraints: { nullable: false } }
+              - column: { name: hash, type: varchar(64), constraints: { nullable: false } }
+        - createTable:
+            tableName: audit_chain_head
+            columns:
+              - column: { name: id, type: smallint, constraints: { primaryKey: true, nullable: false } }
+              - column: { name: sequence, type: bigint, constraints: { nullable: false } }
+              - column: { name: hash, type: varchar(64), constraints: { nullable: false } }
+        - insert:
+            tableName: audit_chain_head
+            columns:
+              - column: { name: id, valueNumeric: 1 }
+              - column: { name: sequence, valueNumeric: 0 }
+              - column: { name: hash, value: "0000000000000000000000000000000000000000000000000000000000000000" }

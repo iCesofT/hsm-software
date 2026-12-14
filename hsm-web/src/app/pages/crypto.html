@@ -1,0 +1,188 @@
+<h1>Operaciones criptográficas</h1>
+<p class="subtitle">Los datos se introducen en hexadecimal. Use «Texto → hex» para convertir texto plano.</p>
+
+<mat-tab-group (selectedIndexChange)="result.set({})">
+  <mat-tab label="Cifrado de datos">
+    <form class="tab" [formGroup]="cipherForm">
+      <div class="row">
+        <mat-form-field appearance="outline">
+          <mat-label>Clave</mat-label>
+          <mat-select formControlName="keyId">
+            @for (key of dataKeys(); track key.id) { <mat-option [value]="key.id">{{ key.alias }} · {{ key.algorithm }}</mat-option> }
+          </mat-select>
+        </mat-form-field>
+        <mat-form-field appearance="outline">
+          <mat-label>Modo</mat-label>
+          <mat-select formControlName="mode">
+            @for (mode of modes; track mode) { <mat-option [value]="mode">{{ mode }}</mat-option> }
+          </mat-select>
+          <mat-hint>GCM solo AES · ECB/CBC sin padding</mat-hint>
+        </mat-form-field>
+        <mat-form-field appearance="outline">
+          <mat-label>IV (hex, opcional)</mat-label>
+          <input matInput formControlName="iv" class="mono">
+        </mat-form-field>
+        <mat-form-field appearance="outline">
+          <mat-label>AAD (hex, solo GCM)</mat-label>
+          <input matInput formControlName="aad" class="mono">
+        </mat-form-field>
+      </div>
+      <mat-form-field appearance="outline" class="full">
+        <mat-label>Datos (hex)</mat-label>
+        <textarea matInput formControlName="data" class="mono"></textarea>
+      </mat-form-field>
+      <div class="actions">
+        <button mat-stroked-button type="button" (click)="toHex(cipherForm.controls.data)">Texto → hex</button>
+        <button mat-flat-button type="button" [disabled]="cipherForm.invalid" (click)="encrypt()">Cifrar</button>
+        <button mat-flat-button type="button" [disabled]="cipherForm.invalid" (click)="decrypt()">Descifrar</button>
+      </div>
+    </form>
+  </mat-tab>
+
+  <mat-tab label="MAC">
+    <form class="tab" [formGroup]="macForm">
+      <div class="row">
+        <mat-form-field appearance="outline">
+          <mat-label>Clave</mat-label>
+          <mat-select formControlName="keyId">
+            @for (key of macKeys(); track key.id) { <mat-option [value]="key.id">{{ key.alias }} · {{ key.algorithm }}</mat-option> }
+          </mat-select>
+        </mat-form-field>
+        <mat-form-field appearance="outline">
+          <mat-label>Algoritmo</mat-label>
+          <mat-select formControlName="algorithm">
+            @for (algorithm of macAlgorithms; track algorithm) { <mat-option [value]="algorithm">{{ algorithm }}</mat-option> }
+          </mat-select>
+        </mat-form-field>
+        @if (macForm.controls.algorithm.value === 'ISO9797_1_ALG3') {
+          <mat-form-field appearance="outline">
+            <mat-label>Padding</mat-label>
+            <mat-select formControlName="padding">
+              @for (padding of paddings; track padding) { <mat-option [value]="padding">{{ padding }}</mat-option> }
+            </mat-select>
+          </mat-form-field>
+        }
+      </div>
+      <mat-form-field appearance="outline" class="full">
+        <mat-label>Datos (hex)</mat-label>
+        <textarea matInput formControlName="data" class="mono"></textarea>
+      </mat-form-field>
+      <mat-form-field appearance="outline" class="full">
+        <mat-label>MAC a verificar (hex)</mat-label>
+        <input matInput formControlName="mac" class="mono">
+      </mat-form-field>
+      <div class="actions">
+        <button mat-stroked-button type="button" (click)="toHex(macForm.controls.data)">Texto → hex</button>
+        <button mat-flat-button type="button" [disabled]="macForm.invalid" (click)="generateMac()">Generar</button>
+        <button mat-flat-button type="button" [disabled]="macForm.invalid || !macForm.controls.mac.value" (click)="verifyMac()">Verificar</button>
+      </div>
+    </form>
+  </mat-tab>
+
+  <mat-tab label="PIN">
+    <form class="tab" [formGroup]="pinForm">
+      <h3>Cifrar PIN</h3>
+      <div class="row">
+        <mat-form-field appearance="outline">
+          <mat-label>PEK</mat-label>
+          <mat-select formControlName="keyId">
+            @for (key of pinKeys(); track key.id) { <mat-option [value]="key.id">{{ key.alias }} · {{ key.algorithm }}</mat-option> }
+          </mat-select>
+        </mat-form-field>
+        <mat-form-field appearance="outline">
+          <mat-label>Formato</mat-label>
+          <mat-select formControlName="format">
+            @for (format of formats; track format) { <mat-option [value]="format">{{ format }}</mat-option> }
+          </mat-select>
+          <mat-hint>ISO-4 requiere clave AES</mat-hint>
+        </mat-form-field>
+        <mat-form-field appearance="outline">
+          <mat-label>PIN</mat-label>
+          <input matInput type="password" formControlName="pin" autocomplete="off">
+        </mat-form-field>
+        <mat-form-field appearance="outline">
+          <mat-label>PAN</mat-label>
+          <input matInput formControlName="pan" autocomplete="off">
+        </mat-form-field>
+      </div>
+      <div class="actions">
+        <button mat-flat-button type="button" [disabled]="pinForm.invalid" (click)="encryptPin()">Cifrar</button>
+      </div>
+    </form>
+    <form [formGroup]="translateForm">
+      <h3>Traducir PIN block</h3>
+      <div class="row">
+        <mat-form-field appearance="outline">
+          <mat-label>PEK origen</mat-label>
+          <mat-select formControlName="sourceKeyId">
+            @for (key of pinKeys(); track key.id) { <mat-option [value]="key.id">{{ key.alias }} · {{ key.algorithm }}</mat-option> }
+          </mat-select>
+        </mat-form-field>
+        <mat-form-field appearance="outline">
+          <mat-label>Formato origen</mat-label>
+          <mat-select formControlName="sourceFormat">
+            @for (format of formats; track format) { <mat-option [value]="format">{{ format }}</mat-option> }
+          </mat-select>
+        </mat-form-field>
+        <mat-form-field appearance="outline">
+          <mat-label>PEK destino</mat-label>
+          <mat-select formControlName="destinationKeyId">
+            @for (key of pinKeys(); track key.id) { <mat-option [value]="key.id">{{ key.alias }} · {{ key.algorithm }}</mat-option> }
+          </mat-select>
+        </mat-form-field>
+        <mat-form-field appearance="outline">
+          <mat-label>Formato destino</mat-label>
+          <mat-select formControlName="destinationFormat">
+            @for (format of formats; track format) { <mat-option [value]="format">{{ format }}</mat-option> }
+          </mat-select>
+        </mat-form-field>
+      </div>
+      <div class="row">
+        <mat-form-field appearance="outline">
+          <mat-label>PIN block (hex)</mat-label>
+          <input matInput formControlName="pinBlock" class="mono">
+        </mat-form-field>
+        <mat-form-field appearance="outline">
+          <mat-label>PAN</mat-label>
+          <input matInput formControlName="pan" autocomplete="off">
+        </mat-form-field>
+      </div>
+      <div class="actions">
+        <button mat-flat-button type="button" [disabled]="translateForm.invalid" (click)="translatePin()">Traducir</button>
+      </div>
+    </form>
+  </mat-tab>
+
+  <mat-tab label="Firmas ML-DSA">
+    <form class="tab" [formGroup]="signForm">
+      <div class="row">
+        <mat-form-field appearance="outline">
+          <mat-label>Clave de firma</mat-label>
+          <mat-select formControlName="keyId">
+            @for (key of signingKeys(); track key.id) { <mat-option [value]="key.id">{{ key.alias }} · {{ key.algorithm }}</mat-option> }
+          </mat-select>
+        </mat-form-field>
+      </div>
+      <mat-form-field appearance="outline" class="full">
+        <mat-label>Datos (hex)</mat-label>
+        <textarea matInput formControlName="data" class="mono"></textarea>
+      </mat-form-field>
+      <mat-form-field appearance="outline" class="full">
+        <mat-label>Firma a verificar (hex)</mat-label>
+        <textarea matInput formControlName="signature" class="mono"></textarea>
+      </mat-form-field>
+      <div class="actions">
+        <button mat-stroked-button type="button" (click)="toHex(signForm.controls.data)">Texto → hex</button>
+        <button mat-flat-button type="button" [disabled]="signForm.invalid" (click)="sign()">Firmar</button>
+        <button mat-flat-button type="button" [disabled]="signForm.invalid || !signForm.controls.signature.value" (click)="verifySignature()">Verificar</button>
+      </div>
+    </form>
+  </mat-tab>
+</mat-tab-group>
+
+@for (entry of result() | keyvalue; track entry.key) {
+  <div class="output">
+    <strong>{{ entry.key }}</strong>
+    <p class="mono">{{ entry.value }}</p>
+  </div>
+}
