@@ -5,7 +5,7 @@ RUN npm ci --no-audit --no-fund
 COPY . .
 RUN npx ng build --configuration production
 
-FROM nginxinc/nginx-unprivileged:1.29-alpine
+FROM nginxinc/nginx-unprivileged:1.31-alpine
 ENV HSM_API_UPSTREAM=hsm-service:8080 \
     HSM_CRYPTO_UPSTREAM=hsm-service:8080
 COPY default.conf.template /etc/nginx/templates/default.conf.template
